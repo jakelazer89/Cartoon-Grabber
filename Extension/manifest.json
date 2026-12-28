@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "SeriesQueue WCO",
+  "version": "3.17.0",
+  "description": "Review WCO episodes and extras by season and version and save supported direct video files.",
+  "action": {
+    "default_title": "Open Series Queue"
+  },
+  "background": {
+    "service_worker": "open.js"
+  },
+  "host_permissions": ["https://api.tvmaze.com/*"],
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "downloads"
+  ]
+}

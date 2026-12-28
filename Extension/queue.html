@@ -1,0 +1,80 @@
+<!doctype html><meta charset="utf-8"><title>SeriesQueue</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101722;color:#eff4fa;font:15px/1.5 system-ui;padding:26px;max-width:850px;margin:auto}
+header,nav,label{display:flex;align-items:center;gap:10px}header{justify-content:space-between}h1{font-size:26px;margin:0}small,b{color:#72e4cd}p,output{color:#b5c5d7}input,button,select{color:inherit;background:#213044;border:1px solid #38506a;border-radius:8px;padding:10px;font:inherit}button{cursor:pointer;font-weight:600}button:hover{border-color:#72e4cd}button:disabled{opacity:.45;cursor:default}#start{background:#72e4cd;color:#071e23}#show,#folder,progress{width:100%;margin:6px 0 16px}progress,input{accent-color:#57dac0}progress{height:8px}nav{flex-wrap:wrap}#status{display:block;margin-top:18px}label{padding:13px 4px;border-top:1px solid #2c394a}label span{flex:1;overflow-wrap:anywhere}label output{font-size:13px;max-width:40%;text-align:right}input[type=checkbox]{width:17px;height:17px}#count{margin-left:auto}
+[hidden]{display:none}select{margin:0 0 12px 10px}label small{min-width:58px}
+#filters{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px}
+#list{margin-top:15px}#list label:hover{background:#172538}button:focus-visible{outline:2px solid white}
+#diskpanel{background:#172538;padding:10px 14px;border-radius:10px;margin-bottom:16px}
+#diskpanel label{padding:0;border:0;cursor:pointer}#diskpanel button{font-size:13px;padding:7px}
+#disk{display:block;color:#9ae9d9;margin-top:8px;overflow-wrap:anywhere}
+#locations div{display:flex;align-items:center;gap:8px;margin:4px 0;color:#bbcddd;font-size:13px}#locations span{flex:1;overflow-wrap:anywhere}#totals{background:#172538;border-left:3px solid #72e4cd;border-radius:8px;padding:10px 16px;margin:0 0 14px}
+#totals div{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+#totals strong{font-size:24px;color:#72e4cd;font-variant-numeric:tabular-nums}
+#totals span{margin-right:18px;color:#eff4fa}#scope{color:#b5c5d7}
+#guide{background:#172538;border:1px solid #33465b;border-radius:10px;margin:0 0 16px;padding:12px 15px}
+#guide header{flex-wrap:wrap}#guide label{border:0;padding:0;font-size:13px}
+#guide a{color:#9ae9d9}#guide nav{margin:9px 0}
+#guideTitle{min-width:120px;flex:1}
+#guideChoice{width:100%;margin:0 0 8px}
+#guideStatus{display:block;color:#e8f5ff;font-weight:600}
+#guideDetails summary{cursor:pointer;color:#80e3cb;margin-top:7px}
+#guideDetails>div{max-height:200px;overflow:auto;padding:4px 10px;background:#101722;border-radius:6px}
+#guideDetails b{display:block;margin:7px 0}
+#guideDetails p{font-size:13px;margin:6px 0}#guideDetails div div{color:#ffd79c}
+#comparison{border:1px solid #38506a;border-radius:10px;padding:14px 16px;margin-bottom:14px}
+#metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
+#metrics div{background:#172538;padding:8px 10px;border-radius:6px;font-size:13px}
+#metrics b{display:block;font-size:23px;font-variant-numeric:tabular-nums}
+#metrics #missed{color:#ffd79c}
+#comparison p{margin:5px 0;font-size:13px}
+#comparison summary{color:#ffd79c;cursor:pointer;margin-top:6px}
+#comparison details div{max-height:180px;overflow:auto}
+#comparison a{display:block;color:#9ae9d9;overflow-wrap:anywhere;padding:4px}
+@media(max-width:560px){#metrics{grid-template-columns:1fr 1fr}}
+</style>
+<header><h1>SeriesQueue</h1><small>WCO • 3.17</small></header>
+<div id="wcopanel"><p>Open a series list in the original tab. Keep both windows open while the queue visits each selected video.</p>
+<small>SELECTED SERIES</small><input id="show" aria-label="Selected series" placeholder="Detect from page"><div id="summary" style="margin-bottom:14px;color:#72e4cd"></div>
+</div><section id="totals" hidden aria-live="polite">
+<small id="scope"></small>
+<div><strong id="episodesTotal"></strong><span>Total episodes</span><strong id="seasonsTotal"></strong><span>Seasons</span><strong id="extrasTotal"></strong><span>Extras</span></div>
+</section>
+<section id="comparison" hidden>
+<header><strong>WCO video comparison</strong><small>All seasons &amp; versions</small></header>
+<div id="metrics">
+<div><b id="listed">0</b>On WCO page</div>
+<div><b id="matched">0</b>Matched in queue</div>
+<div><b id="missed">0</b>Unmatched</div>
+<div><b id="direct">0</b>Direct files found</div>
+</div>
+<div id="comparisonNote"></div>
+<details id="scanDetails"><summary>Scan details</summary><pre id="scanReport" style="white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 system-ui"></pre></details>
+<p id="verifyState"></p>
+<details id="missedDetails" hidden><summary>Review unmatched page links</summary><div id="missedList"></div></details>
+<details id="failedDetails" hidden><summary>Review links with no direct file found</summary><div id="failedList"></div></details>
+<nav><button id="verify">Check downloads</button><button id="pauseCheck" hidden>Stop after current</button></nav>
+<p>Visits every queue link in the original tab without saving files. Includes extras and saved videos. A direct link doesn’t guarantee a successful download.</p>
+</section>
+<section id="guide" hidden>
+<header><strong>Episode guide</strong><label><input type="checkbox" id="guideAuto" checked>Auto-check on scan</label>
+<small>Guide data from <a id="guideSource" href="https://www.tvmaze.com/" target="_blank" rel="noopener noreferrer">TVmaze</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA</a></small></header>
+<nav><input id="guideTitle" maxlength="160" aria-label="Show title for TVmaze" placeholder="Search for a show"><button id="guideSearch">Check guide</button></nav>
+<select id="guideChoice" hidden aria-label="Matching series"></select>
+<output id="guideStatus" role="status"></output>
+<details id="guideDetails" hidden></details>
+</section>
+<small>DOWNLOADS / SERIES FOLDER</small>
+<input id="folder" maxlength="70" placeholder="Series name" aria-label="Series folder">
+<div id="diskpanel">
+<nav><input type="checkbox" id="skip" checked aria-label="Skip existing videos"><label for="skip">Skip existing videos</label>
+<button id="choose">Choose Downloads</button><button id="addFolder">Add folder</button><button id="recheck">Check folders</button><button id="forget">Forget</button></nav>
+<div id="locations"></div><output id="disk" role="status"></output>
+</div>
+<div id="filters"><div id="versions"><small>EPISODE VERSION</small><select id="version" aria-label="Episode version"><option value="">All versions</option><option>Sub</option><option>Dub</option><option>Unclear</option></select></div><small>SEASON OR EXTRAS</small><select id="season" aria-label="Season"><option value="">All videos</option></select></div>
+<nav><button id="scan">Rescan</button><button id="all">Select all</button><button id="first">First only</button><button id="none">Clear</button><small>Selected / shown</small> <b id="count"></b></nav>
+<output id="status" role="status">Reading the series page…</output>
+<progress id="bar" max="1" value="0"></progress>
+<nav><button id="start" disabled>Download selected</button><button id="stop" disabled>Stop after current</button></nav>
+<p id="hint">Only save videos you have permission to download. Choose the same folder Opera uses for downloads. This check never changes your download location.</p>
+<section id="list"></section><script src="folders.js"></script><script src="guide.js"></script><script src="comparison.js"></script><script src="queue.js"></script>
